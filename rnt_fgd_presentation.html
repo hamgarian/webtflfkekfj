@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>R&T Department — FGD Study Case</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #050810;
+    --surface: #0c1220;
+    --surface2: #111827;
+    --accent: #00f5c8;
+    --accent2: #7c3aed;
+    --accent3: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --border: rgba(0,245,200,0.15);
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  #cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    background: var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.15s ease, background 0.2s;
+    mix-blend-mode: screen;
+  }
+  #cursor-ring {
+    position: fixed;
+    width: 36px; height: 36px;
+    border: 1.5px solid rgba(0,245,200,0.5);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transition: transform 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+  }
+
+  /* CANVAS BG */
+  #bg-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.4;
+  }
+
+  /* SCAN LINE */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* LAYOUT */
+  .wrapper {
+    position: relative;
+    z-index: 2;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  /* HERO */
+  #hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 4rem 2rem;
+    position: relative;
+    z-index: 2;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border);
+    background: rgba(0,245,200,0.06);
+    color: var(--accent);
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 2px;
+    margin-bottom: 2rem;
+    opacity: 0;
+    animation: fadeUp 0.8s ease 0.3s forwards;
+  }
+
+  .hero-badge i { font-size: 10px; }
+
+  h1.hero-title {
+    font-family: var(--font-head);
+    font-size: clamp(3rem, 8vw, 7rem);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.9s ease 0.5s forwards;
+  }
+
+  .hero-title .line1 { color: var(--text); display: block; }
+  .hero-title .line2 {
+    display: block;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--accent);
+  }
+  .hero-title .line3 { color: var(--accent3); display: block; }
+
+  .hero-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    max-width: 520px;
+    line-height: 1.8;
+    margin-bottom: 3rem;
+    opacity: 0;
+    animation: fadeUp 0.9s ease 0.7s forwards;
+  }
+
+  .hero-meta {
+    display: flex;
+    gap: 2.5rem;
+    opacity: 0;
+    animation: fadeUp 0.9s ease 0.9s forwards;
+  }
+
+  .meta-item { font-size: 0.68rem; color: var(--muted); }
+  .meta-item span { display: block; color: var(--accent); font-size: 0.85rem; font-weight: 700; margin-bottom: 2px; }
+
+  .scroll-cue {
+    position: absolute;
+    bottom: 2.5rem;
+    left: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fadeIn 1s ease 1.5s forwards;
+  }
+
+  .scroll-line {
+    width: 60px; height: 1px;
+    background: var(--muted);
+    position: relative;
+    overflow: hidden;
+  }
+  .scroll-line::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: var(--accent);
+    animation: slideLine 2s ease 1.5s infinite;
+  }
+
+  @keyframes slideLine { 0%{left:-100%} 100%{left:100%} }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  @keyframes scanUp { from{transform:translateY(100%)} to{transform:translateY(-100%)} }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 1.2rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(0,245,200,0.05);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    background: rgba(5,8,16,0.7);
+  }
+
+  .nav-logo {
+    font-family: var(--font-head);
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 2rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.2s;
+    position: relative;
+  }
+
+  .nav-links a::after {
+    content: '';
+    position: absolute;
+    bottom: -3px; left: 0;
+    width: 0; height: 1px;
+    background: var(--accent);
+    transition: width 0.3s ease;
+  }
+
+  .nav-links a:hover { color: var(--accent); }
+  .nav-links a:hover::after { width: 100%; }
+
+  /* SECTION COMMON */
+  .section {
+    min-height: 100vh;
+    padding: 8rem 2rem;
+    position: relative;
+    z-index: 2;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .section-tag {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-tag::before {
+    content: '';
+    display: inline-block;
+    width: 30px; height: 1px;
+    background: var(--accent);
+  }
+
+  .section-title {
+    font-family: var(--font-head);
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.5rem;
+  }
+
+  /* BACKGROUND SECTION */
+  #background {
+    padding-top: 8rem;
+  }
+
+  .bg-card {
+    margin-top: 3rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 4px;
+    padding: 2.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bg-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px; height: 100%;
+    background: linear-gradient(180deg, var(--accent), var(--accent2));
+  }
+
+  .bg-card::after {
+    content: 'STUDI KASUS';
+    position: absolute;
+    top: 1.5rem; right: 1.5rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    border: 1px solid rgba(100,116,139,0.3);
+    padding: 3px 8px;
+  }
+
+  .bg-card p {
+    font-size: 0.82rem;
+    line-height: 1.9;
+    color: var(--text);
+    max-width: 780px;
+  }
+
+  .bg-card p + p { margin-top: 1rem; }
+
+  .highlight { color: var(--accent); font-weight: 700; }
+  .highlight2 { color: var(--accent3); }
+  .highlight3 { color: #f472b6; }
+
+  /* QUESTIONS */
+  .questions-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin-top: 3rem;
+  }
+
+  .q-block {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 0;
+    overflow: hidden;
+    transition: transform 0.4s cubic-bezier(0.175,0.885,0.32,1.275), box-shadow 0.4s ease;
+    border-bottom: none;
+  }
+
+  .q-block:first-child { border-radius: 4px 4px 0 0; }
+  .q-block:last-child { border-bottom: 1px solid var(--border); border-radius: 0 0 4px 4px; }
+
+  .q-block:hover {
+    transform: translateX(6px);
+    box-shadow: -6px 0 0 var(--accent);
+    z-index: 2;
+    position: relative;
+  }
+
+  .q-header {
+    padding: 1.8rem 2rem;
+    display: flex;
+    gap: 1.5rem;
+    align-items: flex-start;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .q-num {
+    font-family: var(--font-head);
+    font-size: 3rem;
+    font-weight: 800;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(0,245,200,0.3);
+    line-height: 1;
+    min-width: 60px;
+    transition: -webkit-text-stroke-color 0.3s;
+  }
+
+  .q-block:hover .q-num { -webkit-text-stroke-color: var(--accent); }
+
+  .q-content { flex: 1; }
+
+  .q-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .q-label i { font-size: 10px; }
+
+  .q-text {
+    font-size: 0.78rem;
+    line-height: 1.8;
+    color: var(--text);
+  }
+
+  .q-toggle {
+    font-size: 0.65rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 1rem;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    transition: color 0.2s;
+  }
+
+  .q-toggle:hover { color: var(--accent); }
+  .q-toggle i { transition: transform 0.4s ease; }
+  .q-toggle.open i { transform: rotate(180deg); }
+
+  .answer-panel {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.6s cubic-bezier(0.4,0,0.2,1);
+    border-top: 0;
+  }
+
+  .answer-panel.open {
+    max-height: 2000px;
+    border-top: 1px solid var(--border);
+  }
+
+  .answer-inner {
+    padding: 2rem;
+    background: rgba(0,0,0,0.3);
+  }
+
+  .answer-header {
+    font-size: 0.62rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent3);
+    margin-bottom: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .answer-header i { font-size: 11px; }
+
+  /* Answer sub-sections */
+  .answer-section {
+    margin-bottom: 1.8rem;
+  }
+
+  .answer-section-title {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 0.8rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid rgba(124,58,237,0.2);
+  }
+
+  .org-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,245,200,0.08);
+    border: 1px solid rgba(0,245,200,0.2);
+    color: var(--accent);
+    font-size: 0.65rem;
+    padding: 4px 10px;
+    border-radius: 2px;
+    margin-bottom: 1rem;
+    letter-spacing: 0.08em;
+  }
+
+  .tech-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0.5rem 0 1rem;
+  }
+
+  .tech-tag {
+    background: rgba(124,58,237,0.12);
+    border: 1px solid rgba(124,58,237,0.25);
+    color: #a78bfa;
+    font-size: 0.65rem;
+    padding: 4px 10px;
+    border-radius: 2px;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+  }
+
+  .tech-tag:hover {
+    background: rgba(124,58,237,0.25);
+    transform: translateY(-2px);
+  }
+
+  .tech-tag.amber {
+    background: rgba(245,158,11,0.12);
+    border-color: rgba(245,158,11,0.25);
+    color: #fcd34d;
+  }
+
+  .answer-text {
+    font-size: 0.78rem;
+    line-height: 1.9;
+    color: var(--text);
+  }
+
+  .answer-text p { margin-bottom: 0.8rem; }
+
+  .bullet-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    font-size: 0.78rem;
+    line-height: 1.8;
+    color: var(--text);
+    padding-left: 0;
+  }
+
+  .bullet-list li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .bullet-list li::before {
+    content: '→';
+    color: var(--accent);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .numbered-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    font-size: 0.78rem;
+    line-height: 1.8;
+    color: var(--text);
+  }
+
+  .numbered-list li {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+
+  .n-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px; height: 22px;
+    background: var(--accent);
+    color: #000;
+    font-size: 0.65rem;
+    font-weight: 700;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  /* DIVIDER */
+  .section-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 0;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* GRID LINES BG */
+  .grid-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(0,245,200,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,200,0.025) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+  }
+
+  /* FLOATING ELEMENTS */
+  .float-el {
+    position: fixed;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    color: rgba(0,245,200,0.2);
+    pointer-events: none;
+    z-index: 1;
+    font-family: var(--font-mono);
+  }
+
+  #fe1 { top: 20%; right: 3%; writing-mode: vertical-rl; }
+  #fe2 { bottom: 25%; left: 2%; writing-mode: vertical-rl; }
+
+  /* INTRO ANIMATION */
+  .intro-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1rem;
+    animation: introOut 0.5s ease 2.5s forwards;
+  }
+
+  .intro-logo {
+    font-family: var(--font-head);
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    animation: glitch 0.3s ease 1.5s;
+  }
+
+  .intro-bar {
+    width: 200px;
+    height: 1px;
+    background: rgba(0,245,200,0.2);
+    overflow: hidden;
+  }
+
+  .intro-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    animation: fillBar 2s ease forwards;
+  }
+
+  .intro-text {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    animation: pulse 1s ease infinite;
+  }
+
+  @keyframes introOut { to { opacity: 0; pointer-events: none; } }
+  @keyframes fillBar { from{width:0} to{width:100%} }
+  @keyframes glitch {
+    0%{transform:translate(0)} 20%{transform:translate(-3px,1px)} 40%{transform:translate(3px,-1px)} 60%{transform:translate(-1px,2px)} 80%{transform:translate(1px,-2px)} 100%{transform:translate(0)}
+  }
+
+  /* FOOTER */
+  footer {
+    position: relative;
+    z-index: 2;
+    border-top: 1px solid var(--border);
+    padding: 2.5rem;
+    text-align: center;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  footer span { color: var(--accent); }
+
+  /* PARTICLE COUNTER */
+  .stat-row {
+    display: flex;
+    gap: 1px;
+    margin-top: 2.5rem;
+  }
+
+  .stat-cell {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.2rem;
+    text-align: center;
+    transition: background 0.3s;
+  }
+
+  .stat-cell:hover { background: var(--surface2); }
+
+  .stat-num {
+    font-family: var(--font-head);
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--accent);
+    display: block;
+  }
+
+  .stat-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Scroll reveal */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* PROGRESS BAR */
+  #progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 2px;
+    background: var(--accent);
+    z-index: 200;
+    transition: width 0.1s;
+    box-shadow: 0 0 10px var(--accent);
+  }
+
+  /* glow dot */
+  .glow-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 1.5s ease infinite;
+  }
+
+  @media (max-width: 640px) {
+    .nav-links { display: none; }
+    .hero-meta { flex-direction: column; gap: 1rem; }
+    .stat-row { flex-wrap: wrap; }
+    .stat-cell { min-width: 45%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Intro Screen -->
+<div class="intro-screen" id="intro">
+  <div class="intro-logo">R&amp;T DEPT</div>
+  <div class="intro-bar"><div class="intro-bar-fill"></div></div>
+  <div class="intro-text">Initializing Study Case...</div>
+</div>
+
+<!-- Progress bar -->
+<div id="progress"></div>
+
+<!-- Custom cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- Grid overlay -->
+<div class="grid-overlay"></div>
+
+<!-- Floating elements -->
+<div class="float-el" id="fe1">HIMALKOM × PUMA × R&T × FGD</div>
+<div class="float-el" id="fe2">DIGITAL PLATFORM × RESEARCH × DATA-DRIVEN</div>
+
+<!-- Three.js canvas -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">R&amp;T <span style="color:var(--muted)">/ FGD</span></div>
+  <ul class="nav-links">
+    <li><a href="#background">Latar Belakang</a></li>
+    <li><a href="#questions">Pertanyaan</a></li>
+    <li><a href="#answers">Hasil Diskusi</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-badge"><span class="glow-dot"></span> <i class="fa-solid fa-flask-vial"></i> Research &amp; Technology Department</div>
+  <h1 class="hero-title">
+    <span class="line1">STUDI</span>
+    <span class="line2">KASUS</span>
+    <span class="line3">R&amp;T.</span>
+  </h1>
+  <p class="hero-sub">Optimalisasi Platform Digital dan Budaya Riset dalam Organisasi — Divisi Research &amp; Technology × Research and Technology</p>
+  <div class="hero-meta">
+    <div class="meta-item"><span>HIMALKOM</span>IPB University</div>
+    <div class="meta-item"><span>PUMA</span>Riset &amp; Dev</div>
+    <div class="meta-item"><span>FGD</span>Focus Group Discussion</div>
+  </div>
+  <div class="scroll-cue"><div class="scroll-line"></div> Scroll to explore</div>
+</section>
+
+<!-- BACKGROUND -->
+<div class="section-divider"></div>
+<section class="section reveal" id="background">
+  <div class="section-tag"><i class="fa-solid fa-circle-info"></i> Konteks</div>
+  <h2 class="section-title">Latar<br>Belakang</h2>
+
+  <div class="stat-row">
+    <div class="stat-cell"><span class="stat-num" data-count="3">0</span><div class="stat-label">Bulan sebelum mangkrak</div></div>
+    <div class="stat-cell"><span class="stat-num" data-count="2">0</span><div class="stat-label">Penyakit tahunan</div></div>
+    <div class="stat-cell"><span class="stat-num" data-count="0">0</span><div class="stat-label">% data yang dipakai</div></div>
+    <div class="stat-cell"><span class="stat-num">∞</span><div class="stat-label">Spaghetti Code</div></div>
+  </div>
+
+  <div class="bg-card">
+    <p>Himpunan memiliki <span class="highlight">ambisi besar</span> untuk melakukan transformasi digital dengan membuat <span class="highlight">platform web terintegrasi</span> (misal: portal himpunan yang berisi profil dan database materi kuliah). Di awal periode, semua sangat bersemangat. Namun memasuki <span class="highlight3">bulan ketiga</span>, proyek ini <span class="highlight3">mangkrak</span>.</p>
+    <p>Para developer (programmer) mulai <span class="highlight3">burnout</span> karena harus membagi waktu dengan deadline tugas dari kampus. Codingan yang sudah dibuat <span class="highlight3">berantakan dan minim dokumentasi</span> (spaghetti code). Di sisi lain, tugas R&amp;T tidak hanya ngoding; mereka juga ditugaskan membuat <span class="highlight2">riset/survei kepuasan mahasiswa</span> terhadap himpunan. Masalahnya, hasil riset data tersebut seringkali <span class="highlight3">diabaikan oleh divisi lain</span> yang tetap membuat program kerja cuma mengandalkan <em>"feeling"</em> atau kebiasaan lama.</p>
+  </div>
+</section>
+
+<!-- QUESTIONS + ANSWERS COMBINED -->
+<div class="section-divider"></div>
+<section class="section reveal" id="questions">
+  <div class="section-tag"><i class="fa-solid fa-comments"></i> FGD</div>
+  <h2 class="section-title">Pertanyaan &amp;<br>Jawaban</h2>
+
+  <div class="questions-grid" id="answers">
+
+    <!-- Q1 -->
+    <div class="q-block">
+      <div class="q-header" onclick="toggleAnswer(this)">
+        <div class="q-num">01</div>
+        <div class="q-content">
+          <div class="q-label"><i class="fa-solid fa-layer-group"></i> Tools &amp; Tech Stack</div>
+          <div class="q-text">Di Himalkom IPB maupun PUMA, produk digital atau riset seperti apa yang saat ini sedang dikelola oleh divisi R&amp;T? Untuk mengatur workflow anggotanya yang sama-sama sibuk kuliah, tools manajemen proyek atau tech stack (teknologi) apa yang biasanya kalian gunakan agar progresnya tetap terukur?</div>
+          <div class="q-toggle"><i class="fa-solid fa-chevron-down"></i> Lihat jawaban</div>
+        </div>
+      </div>
+      <div class="answer-panel">
+        <div class="answer-inner">
+          <div class="answer-header"><i class="fa-solid fa-check-circle"></i> Hasil Diskusi — Jawaban Q1</div>
+
+          <div class="answer-section">
+            <div class="org-badge"><i class="fa-solid fa-mountain"></i> A. Himalkom</div>
+            <div class="answer-section-title">Research</div>
+            <p class="answer-text">Grand Survey, Center of Research</p>
+            <div class="answer-section-title">Tools:</div>
+            <div class="tech-list">
+              <span class="tech-tag amber"><i class="fa-solid fa-table"></i> Spreadsheet</span>
+              <span class="tech-tag amber"><i class="fa-brands fa-figma"></i> Canva</span>
+              <span class="tech-tag amber"><i class="fa-brands fa-google"></i> Gdocs</span>
+            </div>
+            <div class="answer-section-title">Website</div>
+            <p class="answer-text">Website Landing Page Himalkom dan Portal Himalkom</p>
+            <div class="answer-section-title">Tools / Tech Stack:</div>
+            <div class="tech-list">
+              <span class="tech-tag"><i class="fa-brands fa-github"></i> Github</span>
+              <span class="tech-tag"><i class="fa-brands fa-laravel"></i> Laravel</span>
+              <span class="tech-tag"><i class="fa-brands fa-react"></i> React</span>
+              <span class="tech-tag"><i class="fa-solid fa-code"></i> VS Code</span>
+              <span class="tech-tag"><i class="fa-brands fa-google"></i> GDocs</span>
+            </div>
+          </div>
+
+          <div class="answer-section">
+            <div class="org-badge"><i class="fa-solid fa-graduation-cap"></i> B. PUMA</div>
+            <div class="answer-section-title">Research</div>
+            <p class="answer-text">Infact, Devcussion</p>
+            <div class="answer-section-title">Tools:</div>
+            <div class="tech-list">
+              <span class="tech-tag amber"><i class="fa-brands fa-google-drive"></i> Gdrive</span>
+              <span class="tech-tag amber"><i class="fa-brands fa-google"></i> Gdocs</span>
+              <span class="tech-tag amber"><i class="fa-brands fa-whatsapp"></i> Whatsapp</span>
+            </div>
+            <div class="answer-section-title">Website</div>
+            <div class="tech-list">
+              <span class="tech-tag"><i class="fa-brands fa-github"></i> Github</span>
+              <span class="tech-tag"><i class="fa-brands fa-laravel"></i> Laravel</span>
+              <span class="tech-tag"><i class="fa-brands fa-vuejs"></i> Vue.js</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="q-block">
+      <div class="q-header" onclick="toggleAnswer(this)">
+        <div class="q-num">02</div>
+        <div class="q-content">
+          <div class="q-label"><i class="fa-solid fa-rocket"></i> MVP &amp; Strategi Penyelamatan</div>
+          <div class="q-text">Dengan kondisi proyek web yang mangkrak dan tim yang burnout dikejar tugas kuliah, bagaimana strategi taktis kalian untuk menyelamatkan proyek ini? Bagaimana cara kalian memangkas fitur untuk menentukan MVP (Minimum Viable Product) agar platform tersebut tetap bisa rilis (deploy) tepat waktu tanpa harus menyiksa fisik para developer?</div>
+          <div class="q-toggle"><i class="fa-solid fa-chevron-down"></i> Lihat jawaban</div>
+        </div>
+      </div>
+      <div class="answer-panel">
+        <div class="answer-inner">
+          <div class="answer-header"><i class="fa-solid fa-check-circle"></i> Hasil Diskusi — Jawaban Q2</div>
+          <div class="answer-text">
+            <p>Kami berdiskusi terlebih dahulu bagaimana mengejar deadline sementara kita dikejar oleh tugas, kami akan <span class="highlight">menggunakan AI</span> agar membantu dan membuat kinerja lebih cepat dan <span class="highlight">memaksimalkan MVP</span>. Mengingat minumnya waktu yang kita miliki.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="q-block">
+      <div class="q-header" onclick="toggleAnswer(this)">
+        <div class="q-num">03</div>
+        <div class="q-content">
+          <div class="q-label"><i class="fa-solid fa-arrows-rotate"></i> SOP Handover &amp; Data-Driven Culture</div>
+          <div class="q-text">Ada dua penyakit tahunan di divisi R&amp;T: (1) Proyek digital harus dibuat dari nol lagi tiap tahun karena angkatan sebelumnya tidak membuat dokumentasi code yang benar, dan (2) Hasil riset data dicuekin oleh divisi lain. Ke depannya, bagaimana cara kalian membuat SOP handover (misal: aturan main di GitHub/GitLab organisasi) agar source code bisa dilanjutkan angkatan bawah? Lalu, bagaimana triknya agar budaya data-driven (berbasis data) ini benar-benar dipakai oleh divisi lain saat mereka merancang acara?</div>
+          <div class="q-toggle"><i class="fa-solid fa-chevron-down"></i> Lihat jawaban</div>
+        </div>
+      </div>
+      <div class="answer-panel">
+        <div class="answer-inner">
+          <div class="answer-header"><i class="fa-solid fa-check-circle"></i> Hasil Diskusi — Jawaban Q3</div>
+
+          <ol class="numbered-list">
+            <li>
+              <span class="n-badge">1</span>
+              <div class="answer-text">Bikin proyek lagi dari awal, <span class="highlight">take responsibility</span> untuk proyek digital yang dibuat dari 0 (Siapkan semua, <span class="highlight">buat dokumentasi yang lengkap</span>, berikan data-data yang jelas dan lengkap, <span class="highlight">persiapkan untuk angkatan berikutnya</span> sehingga mereka dapat melanjutkan proyek yang sudah kita buat).</div>
+            </li>
+            <li>
+              <span class="n-badge">2</span>
+              <div class="answer-text">Berusaha dikomunikasikan hasil riset ke divisi lain. Jika masih dicuekin, <span class="highlight2">manfaatkan HRD buat negur</span>. Dalam satu organisasi butuh kerja sama sehingga diharapkan dari teguran HRD, mereka mau mulai bekerja dan <span class="highlight">menindaklanjuti data dari hasil riset</span>.</div>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <span>R&amp;T Department</span> × Focus Group Discussion × Research &amp; Technology — Himalkom IPB &amp; PUMA
+</footer>
+
+<!-- THREE.JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ---- THREE.JS BACKGROUND ----
+const canvas = document.getElementById('bg-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+camera.position.z = 30;
+
+// Particle field
+const count = 1800;
+const positions = new Float32Array(count * 3);
+const colors = new Float32Array(count * 3);
+
+for (let i = 0; i < count; i++) {
+  positions[i * 3]     = (Math.random() - 0.5) * 120;
+  positions[i * 3 + 1] = (Math.random() - 0.5) * 120;
+  positions[i * 3 + 2] = (Math.random() - 0.5) * 80;
+
+  const r = Math.random();
+  if (r < 0.5) { colors[i*3]=0; colors[i*3+1]=0.96; colors[i*3+2]=0.78; }
+  else if (r < 0.75) { colors[i*3]=0.49; colors[i*3+1]=0.23; colors[i*3+2]=0.93; }
+  else { colors[i*3]=0.96; colors[i*3+1]=0.62; colors[i*3+2]=0.07; }
+}
+
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+const mat = new THREE.PointsMaterial({
+  size: 0.22,
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.55,
+  sizeAttenuation: true
+});
+
+const points = new THREE.Points(geo, mat);
+scene.add(points);
+
+// Wireframe sphere
+const sphereGeo = new THREE.IcosahedronGeometry(14, 1);
+const sphereMat = new THREE.MeshBasicMaterial({
+  color: 0x00f5c8,
+  wireframe: true,
+  transparent: true,
+  opacity: 0.04
+});
+const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+sphere.position.set(20, -5, -10);
+scene.add(sphere);
+
+// Second wireframe
+const sphere2Geo = new THREE.IcosahedronGeometry(8, 2);
+const sphere2Mat = new THREE.MeshBasicMaterial({
+  color: 0x7c3aed,
+  wireframe: true,
+  transparent: true,
+  opacity: 0.06
+});
+const sphere2 = new THREE.Mesh(sphere2Geo, sphere2Mat);
+sphere2.position.set(-22, 8, -15);
+scene.add(sphere2);
+
+// Connection lines between random close particles
+const lineMat = new THREE.LineBasicMaterial({ color: 0x00f5c8, transparent: true, opacity: 0.06 });
+const lineGroup = new THREE.Group();
+for (let i = 0; i < 60; i++) {
+  const a = Math.floor(Math.random() * count);
+  const b = Math.floor(Math.random() * count);
+  const ax = positions[a*3], ay = positions[a*3+1], az = positions[a*3+2];
+  const bx = positions[b*3], by = positions[b*3+1], bz = positions[b*3+2];
+  const dist = Math.sqrt((ax-bx)**2+(ay-by)**2+(az-bz)**2);
+  if (dist < 18) {
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(ax,ay,az), new THREE.Vector3(bx,by,bz)
+    ]);
+    lineGroup.add(new THREE.Line(lineGeo, lineMat));
+  }
+}
+scene.add(lineGroup);
+
+let mouseX = 0, mouseY = 0;
+document.addEventListener('mousemove', e => {
+  mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+  mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+let t = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  t += 0.003;
+
+  points.rotation.y = t * 0.08 + mouseX * 0.12;
+  points.rotation.x = mouseY * 0.08;
+  points.rotation.z = t * 0.02;
+
+  sphere.rotation.x += 0.003;
+  sphere.rotation.y += 0.005;
+
+  sphere2.rotation.x -= 0.004;
+  sphere2.rotation.z += 0.003;
+
+  lineGroup.rotation.y = t * 0.05;
+
+  camera.position.x += (mouseX * 3 - camera.position.x) * 0.02;
+  camera.position.y += (-mouseY * 2 - camera.position.y) * 0.02;
+  camera.lookAt(scene.position);
+
+  renderer.render(scene, camera);
+}
+animate();
+
+// ---- CURSOR ----
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let cx = 0, cy = 0, rx = 0, ry = 0;
+
+document.addEventListener('mousemove', e => {
+  cx = e.clientX; cy = e.clientY;
+  cursor.style.transform = `translate(${cx - 6}px, ${cy - 6}px)`;
+});
+
+function updateRing() {
+  rx += (cx - rx) * 0.12;
+  ry += (cy - ry) * 0.12;
+  ring.style.transform = `translate(${rx - 18}px, ${ry - 18}px)`;
+  requestAnimationFrame(updateRing);
+}
+updateRing();
+
+document.querySelectorAll('a, button, .q-header, .q-toggle').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.transform += ' scale(2)';
+    ring.style.transform += ' scale(1.5)';
+    cursor.style.background = '#7c3aed';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.background = 'var(--accent)';
+  });
+});
+
+// ---- PROGRESS BAR ----
+const progressBar = document.getElementById('progress');
+window.addEventListener('scroll', () => {
+  const pct = window.scrollY / (document.body.scrollHeight - window.innerHeight) * 100;
+  progressBar.style.width = pct + '%';
+});
+
+// ---- ACCORDION ----
+function toggleAnswer(header) {
+  const panel = header.parentElement.querySelector('.answer-panel');
+  const toggle = header.querySelector('.q-toggle');
+  const isOpen = panel.classList.contains('open');
+
+  document.querySelectorAll('.answer-panel.open').forEach(p => {
+    p.classList.remove('open');
+    p.previousElementSibling?.querySelector('.q-toggle')?.classList.remove('open');
+  });
+
+  if (!isOpen) {
+    panel.classList.add('open');
+    toggle?.classList.add('open');
+  }
+}
+
+// ---- SCROLL REVEAL ----
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) e.target.classList.add('visible');
+  });
+}, { threshold: 0.1 });
+reveals.forEach(el => observer.observe(el));
+
+// ---- COUNT UP ----
+function countUp(el) {
+  const target = parseInt(el.dataset.count);
+  if (isNaN(target)) return;
+  let cur = 0;
+  const step = Math.max(1, Math.floor(target / 40));
+  const timer = setInterval(() => {
+    cur = Math.min(cur + step, target);
+    el.textContent = cur;
+    if (cur >= target) clearInterval(timer);
+  }, 40);
+}
+
+const statObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.querySelectorAll('[data-count]').forEach(countUp);
+      statObserver.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.5 });
+document.querySelectorAll('.stat-row').forEach(el => statObserver.observe(el));
+
+// Hide intro
+setTimeout(() => {
+  document.getElementById('intro').style.display = 'none';
+}, 3100);
+
+// Auto-open first answer
+setTimeout(() => {
+  const firstHeader = document.querySelector('.q-header');
+  if (firstHeader) toggleAnswer(firstHeader);
+}, 3200);
+</script>
+</body>
+</html>
